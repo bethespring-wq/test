@@ -1,4 +1,521 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>자동차정비기능사 필기 퀴즈 웹앱</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       고2 스마트폰 사용자를 위한 고가독성 · 큰 터치 타겟 디자인 시스템
+       ========================================================================== */
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --primary: #1d4ed8;
+      --primary-dark: #1e40af;
+      --primary-soft: #eff6ff;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --border: #cbd5e1;
+      --correct-bg: #dcfce7;
+      --correct-border: #16a34a;
+      --correct-text: #14532d;
+      --wrong-bg: #fee2e2;
+      --wrong-border: #dc2626;
+      --wrong-text: #7f1d1d;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --shadow-card: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.55;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 12px;
+      word-break: keep-all;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 520px;
+      background-color: var(--bg-card);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 20px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      align-self: flex-start;
+    }
+
+    /* 상단 헤더 */
+    .app-header {
+      text-align: center;
+      padding-bottom: 14px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+
+    .badge-tag {
+      display: inline-block;
+      background-color: var(--primary-soft);
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .app-title {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+    }
+
+    .app-subtitle {
+      font-size: 14px;
+      color: var(--text-sub);
+      margin-top: 4px;
+      font-weight: 500;
+    }
+
+    /* 상단 전환 탭 */
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background-color: #e2e8f0;
+      padding: 5px;
+      border-radius: var(--radius-md);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 12px 8px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-sub);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background-color: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    /* 화면 전환 */
+    .screen {
+      display: none;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* 진행률 바 */
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .progress-count {
+      color: var(--primary);
+      font-size: 17px;
+      font-weight: 900;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background-color: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background-color: var(--primary);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* 문제 카드 */
+    .question-box {
+      background-color: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: var(--radius-md);
+      padding: 18px 16px;
+    }
+
+    .question-label {
+      display: inline-block;
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+
+    .question-text {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.6;
+      white-space: pre-line;
+    }
+
+    /* 4지선다 보기 버튼 (크고 누르기 쉽게) */
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .option-btn {
+      width: 100%;
+      min-height: 60px;
+      padding: 14px 16px;
+      background-color: #ffffff;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .option-btn:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background-color: var(--primary-soft);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-num {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background-color: #e2e8f0;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .option-text {
+      flex: 1;
+      line-height: 1.4;
+    }
+
+    /* 정답 / 오답 상태 스타일 */
+    .option-btn.correct {
+      background-color: var(--correct-bg);
+      border-color: var(--correct-border);
+      color: var(--correct-text);
+    }
+
+    .option-btn.correct .option-num {
+      background-color: var(--correct-border);
+      color: #ffffff;
+    }
+
+    .option-btn.wrong {
+      background-color: var(--wrong-bg);
+      border-color: var(--wrong-border);
+      color: var(--wrong-text);
+    }
+
+    .option-btn.wrong .option-num {
+      background-color: var(--wrong-border);
+      color: #ffffff;
+    }
+
+    /* 즉시 해설 박스 */
+    .feedback-box {
+      display: none;
+      border-radius: var(--radius-md);
+      padding: 18px 16px;
+      border: 2px solid transparent;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .feedback-box.show {
+      display: block;
+    }
+
+    .feedback-box.is-correct {
+      background-color: #f0fdf4;
+      border-color: #86efac;
+    }
+
+    .feedback-box.is-wrong {
+      background-color: #fef2f2;
+      border-color: #fca5a5;
+    }
+
+    .feedback-title {
+      font-size: 19px;
+      font-weight: 900;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .feedback-box.is-correct .feedback-title {
+      color: #15803d;
+    }
+
+    .feedback-box.is-wrong .feedback-title {
+      color: #b91c1c;
+    }
+
+    .feedback-desc {
+      font-size: 16px;
+      color: var(--text-main);
+      line-height: 1.6;
+      margin-bottom: 10px;
+    }
+
+    .source-quote {
+      background-color: rgba(255, 255, 255, 0.85);
+      border-left: 4px solid var(--primary);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 15px;
+      color: var(--text-sub);
+      font-weight: 500;
+    }
+
+    /* 하단 다음 버튼 / 액션 버튼 */
+    .primary-btn {
+      width: 100%;
+      min-height: 58px;
+      background-color: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .primary-btn:hover {
+      background-color: var(--primary-dark);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.985);
+    }
+
+    .secondary-btn {
+      width: 100%;
+      min-height: 52px;
+      background-color: #ffffff;
+      color: var(--text-main);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover {
+      background-color: #f8fafc;
+    }
+
+    /* 결과 화면 */
+    .result-hero {
+      text-align: center;
+      background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+      border: 2px solid #bfdbfe;
+      border-radius: var(--radius-lg);
+      padding: 24px 16px;
+    }
+
+    .result-badge {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .result-score {
+      font-size: 44px;
+      font-weight: 900;
+      color: var(--primary-dark);
+      line-height: 1.2;
+    }
+
+    .result-detail {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-top: 8px;
+    }
+
+    .result-comment {
+      font-size: 15px;
+      color: var(--text-sub);
+      margin-top: 6px;
+    }
+
+    .summary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .summary-title {
+      font-size: 17px;
+      font-weight: 900;
+      color: var(--text-main);
+    }
+
+    .summary-item {
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      background-color: #f8fafc;
+      font-size: 15px;
+    }
+
+    .summary-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+
+    .tag-o {
+      color: #16a34a;
+    }
+
+    .tag-x {
+      color: #dc2626;
+    }
+
+    /* 자료 입력 화면 */
+    .guide-card {
+      background-color: #eff6ff;
+      border: 1.5px solid #bfdbfe;
+      border-radius: var(--radius-md);
+      padding: 14px;
+      font-size: 15px;
+      color: #1e3a8a;
+      line-height: 1.55;
+    }
+
+    .textarea-label {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--text-main);
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .material-textarea {
+      width: 100%;
+      min-height: 230px;
+      padding: 14px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--text-main);
+      resize: vertical;
+    }
+
+    .material-textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .inline-notice {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .inline-notice.show {
+      display: block;
+    }
+
+    .inline-notice.error {
+      background-color: #fee2e2;
+      color: #991b1b;
+      border: 1.5px solid #fca5a5;
+    }
+
+    .inline-notice.success {
+      background-color: #dcfce7;
+      color: #166534;
+      border: 1.5px solid #86efac;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-container">
     <!-- 상단 헤더 -->
     <header class="app-header">
       <span class="badge-tag">고2 국가기술자격 실전 대비</span>
@@ -27,7 +544,48 @@
           <div class="progress-fill" id="progressBar" style="width: 10%;"></div>
         </div>
       </div>
-<!-- ... existing code ... -->
+
+      <article class="question-box">
+        <span class="question-label" id="questionNumberLabel">Q1.</span>
+        <p class="question-text" id="questionText">문제를 불러오는 중입니다...</p>
+      </article>
+
+      <div class="options-list" id="optionsContainer"></div>
+
+      <!-- 정답 선택 시 즉시 나타나는 정답 & 자료 해설 -->
+      <div class="feedback-box" id="feedbackBox" aria-live="polite">
+        <div class="feedback-title" id="feedbackTitle"></div>
+        <p class="feedback-desc" id="feedbackDesc"></p>
+        <div class="source-quote" id="sourceQuote"></div>
+      </div>
+
+      <button type="button" class="primary-btn" id="nextBtn" style="display: none;" onclick="goToNextQuestion()">
+        다음 문제로 이동
+      </button>
+    </section>
+
+    <!-- [화면 2] 최종 점수 및 정오표 요약 화면 -->
+    <section id="resultScreen" class="screen">
+      <div class="result-hero">
+        <div class="result-badge">학습 자료 기반 10문항 채점 완료</div>
+        <div class="result-score" id="finalScoreText">100점</div>
+        <div class="result-detail" id="finalCountText">총 10문제 중 10문제 정답!</div>
+        <p class="result-comment" id="finalCommentText">완벽합니다! 합격권 실력이에요.</p>
+      </div>
+
+      <div class="summary-list">
+        <div class="summary-title">문항별 정오표 및 핵심 정리</div>
+        <div id="summaryContainer" style="display: flex; flex-direction: column; gap: 10px;"></div>
+      </div>
+
+      <button type="button" class="primary-btn" onclick="restartQuiz()">
+        같은 자료로 다시 풀기 (보기 순서 섞기)
+      </button>
+      <button type="button" class="secondary-btn" onclick="switchMode('material')">
+        다른 학습 자료 붙여넣어 문제 만들기
+      </button>
+    </section>
+
     <!-- [화면 3] 학습 자료 입력 및 10문제 자동 생성 화면 -->
     <section id="materialScreen" class="screen">
       <div class="guide-card">
@@ -50,7 +608,7 @@
 
   <script>
     /* ==========================================================================
-       1. 기본 내장 학습 자료 (자동차정비기능사 핵심 개념 요약본 - 12문항 충분 확보)
+       1. 기본 내장 학습 자료 (자동차정비기능사 핵심 개념 요약본 - 10문항 이상 충분히 구성)
        ========================================================================== */
     const DEFAULT_STUDY_MATERIAL = `4행정 사이클 기관은 크랭크축이 2회전(720도)하는 동안 흡입, 압축, 폭발, 배기의 4행정을 완료한다.
 디젤 기관은 연료 분사 노즐을 통해 고압의 연료를 연소실에 분사하여 압축열로 자기 착화시키는 기관이다.
@@ -81,47 +639,359 @@ ABS(잠김 방지 브레이크 시스템)는 급제동 시 바퀴가 잠기는 �
        3. 입력된 학습 자료(텍스트)에서만 4지선다 10문제를 생성하는 엔진
        ========================================================================== */
     function buildQuestionsStrictlyFromText(rawText) {
-// ... existing code ... -->
+      // 1) 문장 단위 분리 (줄바꿈 또는 마침표 기준)
+      const sentences = rawText
+        .split(/\n+|(?<=[.!?다])\s+/)
+        .map(s => s.trim().replace(/\.$/, ""))
+        .filter(s => s.length >= 14);
+
+      if (sentences.length < 2) {
+        return { error: "학습 자료가 너무 짧습니다. 최소 2문장 이상의 개념 설명을 입력해 주세요." };
+      }
+
+      // 조사/어미 제거용 도우미
+      const stripParticle = (word) => {
+        return word
+          .replace(/[.,!?()\[\]"'·:;]/g, "")
+          .replace(/(은|는|이|가|을|를|의|에|에서|으로|로|와|과|하다|한다|된다|이다)$/, "");
+      };
+
+      // 불용어 목록 (너무 일반적인 서술어/지시어 제외)
+      const stopWords = new Set([
+        "자동차", "기관", "장치", "현상", "상태", "경우", "때문", "통해", "위해",
+        "대한", "하는", "되는", "있는", "없는", "동안", "때", "중", "내", "및", "수"
+      ]);
+
+      // 2) 각 문장에서 핵심 용어(명사/전문용어 후보) 추출
+      const parsedItems = [];
+      const extractedTerms = [];
+
+      sentences.forEach((sentence) => {
+        const rawTokens = sentence.split(/\s+/);
+        const cleanTokens = rawTokens
+          .map(stripParticle)
+          .filter(t => t.length >= 2 && !stopWords.has(t) && !/^\d+$/.test(t));
+
+        if (cleanTokens.length > 0) {
+          // 문장 앞부분의 주어/핵심 개념어를 우선 선택하되, 문장 내 모든 후보 키워드 보존
+          const primaryTerm = cleanTokens[0];
+          parsedItems.push({
+            sentence,
+            targetTerm: primaryTerm,
+            tokens: Array.from(new Set(cleanTokens))
+          });
+          cleanTokens.forEach(t => extractedTerms.push(t));
+        }
+      });
+
       const uniqueTerms = Array.from(new Set(extractedTerms));
-      if (uniqueTerms.length < 4 || parsedItems.length < 3) {
+      if (uniqueTerms.length < 4 || parsedItems.length < 2) {
         return { error: "자료에서 4지선다 보기를 구성할 핵심 용어가 부족합니다. 문장을 조금 더 자세히 입력해 주세요." };
       }
 
-      // 3) 10문제 구성 (자료가 10문장 이상이면 서로 다른 10문장, 적으면 다른 키워드로 변형하여 10문항 구성)
+      // 3) 10문제 구성:
+      // - 자료가 10문장 이상이면 중복 없는 서로 다른 10문장에서 출제
+      // - 자료가 10문장 미만이면 각 문장의 서로 다른 키워드를 순환 빈칸 처리해 반드시 10문제 완성
       const shuffledItems = shuffleArray([...parsedItems]);
-      const selectedItems = [];
-      for (let i = 0; i < TOTAL_QUESTIONS; i++) {
-        selectedItems.push(shuffledItems[i % shuffledItems.length]);
+      const questionSlots = [];
+
+      // 1차 라운드: 모든 문장에서 최소 1문제씩 확보
+      shuffledItems.forEach((item) => {
+        questionSlots.push({
+          item,
+          answerTerm: item.targetTerm
+        });
+      });
+
+      // 부족한 문항 수만큼 기존 문장들의 다른 핵심 키워드를 활용해 10문제까지 채움
+      let extraIdx = 0;
+      while (questionSlots.length < TOTAL_QUESTIONS) {
+        const item = shuffledItems[extraIdx % shuffledItems.length];
+        const round = Math.floor(extraIdx / shuffledItems.length) + 1;
+        const altTerm = item.tokens[round % item.tokens.length] || item.targetTerm;
+
+        questionSlots.push({
+          item,
+          answerTerm: altTerm
+        });
+        extraIdx++;
       }
 
-      const generated = selectedItems.map((item, idx) => {
-        // 문장이 재사용될 경우 다른 키워드를 빈칸 처리하여 중복 최소화
-        const candidateTerms = item.tokens.filter(t => t.length >= 2);
-        const cycleRound = Math.floor(idx / parsedItems.length);
-        const answerTerm = candidateTerms[cycleRound % candidateTerms.length] || item.targetTerm;
+      // 정확히 10문제 슬라이스 후 순서 섞기
+      const finalSlots = shuffleArray(questionSlots.slice(0, TOTAL_QUESTIONS));
 
-        // 해당 문장에서 정답 키워드를 [   ] 빈칸으로 치환하여 자료 기반 문제 생성
-        const blankedSentence = item.sentence.replace(answerTerm, "[    ]");
+      const generated = finalSlots.map(({ item, answerTerm }) => {
+        // 해당 문장에서 정답 키워드를 [    ] 빈칸으로 치환 (첫 등장 일치 치환)
+        const blankedSentence = item.sentence.includes(answerTerm)
+          ? item.sentence.replace(answerTerm, "[    ]")
+          : item.sentence.replace(item.targetTerm, "[    ]");
+
+        const actualAnswer = item.sentence.includes(answerTerm) ? answerTerm : item.targetTerm;
 
         // 오답 보기 3개 역시 오직 '입력된 자료 내부의 다른 용어'에서만 추출
         const distractorPool = uniqueTerms.filter(
-          t => t !== answerTerm && !item.sentence.includes(t)
+          t => t !== actualAnswer && !item.sentence.includes(t)
         );
-        const fallbackPool = uniqueTerms.filter(t => t !== answerTerm);
+        const fallbackPool = uniqueTerms.filter(t => t !== actualAnswer);
         const sourcePool = distractorPool.length >= 3 ? distractorPool : fallbackPool;
 
         const distractors = shuffleArray([...sourcePool]).slice(0, 3);
-        const options = shuffleArray([answerTerm, ...distractors]);
+        const options = shuffleArray([actualAnswer, ...distractors]);
 
         return {
           question: `다음 학습 자료의 설명에서 [    ] 안에 들어갈 알맞은 용어는 무엇인가요?\n\n"${blankedSentence}."`,
           options: options,
-          answer: answerTerm,
-          explanation: `첨부된 학습 자료에 따르면 '${answerTerm}'에 대한 설명입니다.`,
+          answer: actualAnswer,
+          explanation: `첨부된 학습 자료에 따르면 '${actualAnswer}'에 대한 설명입니다.`,
           sourceQuote: item.sentence + "."
         };
       });
 
       return { questions: generated };
     }
-// ... existing code ... -->
+
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    /* ==========================================================================
+       4. 퀴즈 렌더링 및 사용자 인터랙션 처리
+       ========================================================================== */
+    function initQuizWithMaterial(text) {
+      const result = buildQuestionsStrictlyFromText(text);
+      if (result.error) {
+        return result.error;
+      }
+
+      quizQuestions = result.questions;
+      currentIndex = 0;
+      scoreCount = 0;
+      userRecords = [];
+      isAnswered = false;
+
+      renderCurrentQuestion();
+      return null;
+    }
+
+    function renderCurrentQuestion() {
+      const qData = quizQuestions[currentIndex];
+      const total = quizQuestions.length;
+      isAnswered = false;
+
+      // 진행률 업데이트
+      document.getElementById("progressText").textContent = `${currentIndex + 1} / ${total} 문제`;
+      document.getElementById("progressBar").style.width = `${((currentIndex + 1) / total) * 100}%`;
+
+      // 문제 텍스트 업데이트
+      document.getElementById("questionNumberLabel").textContent = `문제 ${currentIndex + 1}.`;
+      document.getElementById("questionText").textContent = qData.question;
+
+      // 보기 버튼 생성
+      const optionsContainer = document.getElementById("optionsContainer");
+      optionsContainer.innerHTML = "";
+      const circleNums = ["①", "②", "③", "④"];
+
+      qData.options.forEach((optText, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.innerHTML = `
+          <span class="option-num">${circleNums[idx]}</span>
+          <span class="option-text">${optText}</span>
+        `;
+        btn.addEventListener("click", () => handleSelectOption(btn, optText));
+        optionsContainer.appendChild(btn);
+      });
+
+      // 해설 및 다음 버튼 초기화
+      const feedbackBox = document.getElementById("feedbackBox");
+      feedbackBox.className = "feedback-box";
+      document.getElementById("nextBtn").style.display = "none";
+    }
+
+    function handleSelectOption(selectedBtn, chosenOption) {
+      if (isAnswered) return;
+      isAnswered = true;
+
+      const qData = quizQuestions[currentIndex];
+      const isCorrect = chosenOption === qData.answer;
+      if (isCorrect) scoreCount++;
+
+      // 기록 저장
+      userRecords.push({
+        index: currentIndex + 1,
+        isCorrect,
+        chosenOption,
+        answer: qData.answer,
+        sourceQuote: qData.sourceQuote
+      });
+
+      // 모든 보기 버튼 비활성화 및 정답/오답 시각 강조
+      const allBtns = document.querySelectorAll("#optionsContainer .option-btn");
+      allBtns.forEach((btn) => {
+        btn.disabled = true;
+        const text = btn.querySelector(".option-text").textContent;
+        if (text === qData.answer) {
+          btn.classList.add("correct");
+        } else if (btn === selectedBtn && !isCorrect) {
+          btn.classList.add("wrong");
+        }
+      });
+
+      // 즉시 정답 및 자료 원문 기반 해설 표시
+      const feedbackBox = document.getElementById("feedbackBox");
+      const feedbackTitle = document.getElementById("feedbackTitle");
+      const feedbackDesc = document.getElementById("feedbackDesc");
+      const sourceQuote = document.getElementById("sourceQuote");
+
+      feedbackBox.classList.remove("is-correct", "is-wrong");
+      feedbackBox.classList.add("show", isCorrect ? "is-correct" : "is-wrong");
+
+      if (isCorrect) {
+        feedbackTitle.textContent = "⭕ 정답입니다!";
+        feedbackDesc.textContent = qData.explanation;
+      } else {
+        feedbackTitle.textContent = `❌ 아쉽네요! 정답은 '${qData.answer}'입니다.`;
+        feedbackDesc.textContent = `선택하신 '${chosenOption}'이(가) 아니라 '${qData.answer}'이(가) 알맞은 개념입니다.`;
+      }
+
+      sourceQuote.innerHTML = `<strong>[자료 원문 근거]</strong> ${qData.sourceQuote}`;
+
+      // 다음 문제 / 결과 보기 버튼 표시
+      const nextBtn = document.getElementById("nextBtn");
+      nextBtn.textContent = currentIndex < quizQuestions.length - 1
+        ? "다음 문제로 이동 →"
+        : "최종 점수 확인하기 🏆";
+      nextBtn.style.display = "block";
+    }
+
+    function goToNextQuestion() {
+      if (currentIndex < quizQuestions.length - 1) {
+        currentIndex++;
+        renderCurrentQuestion();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        showResultScreen();
+      }
+    }
+
+    function showResultScreen() {
+      const total = quizQuestions.length;
+      const finalScore = Math.round((scoreCount / total) * 100);
+
+      document.getElementById("finalScoreText").textContent = `${finalScore}점`;
+      document.getElementById("finalCountText").textContent = `총 ${total}문제 중 ${scoreCount}문제 정답!`;
+
+      let comment = "";
+      if (finalScore === 100) {
+        comment = "완벽합니다! 첨부된 자료의 핵심 내용을 100% 마스터했어요.";
+      } else if (finalScore >= 60) {
+        comment = "좋아요! 필기 합격 기준(60점)을 넘겼습니다. 틀린 문제만 한 번 더 확인해 보세요.";
+      } else {
+        comment = "조금만 더 복습해 볼까요? 아래 자료 원문을 읽고 다시 도전해 보세요!";
+      }
+      document.getElementById("finalCommentText").textContent = comment;
+
+      // 문항별 요약 렌더링
+      const summaryContainer = document.getElementById("summaryContainer");
+      summaryContainer.innerHTML = "";
+      userRecords.forEach((rec) => {
+        const div = document.createElement("div");
+        div.className = "summary-item";
+        div.innerHTML = `
+          <div class="summary-item-top">
+            <span>문제 ${rec.index} · 정답: ${rec.answer}</span>
+            <span class="${rec.isCorrect ? "tag-o" : "tag-x"}">${rec.isCorrect ? "O 정답" : "X 오답"}</span>
+          </div>
+          <div style="color: #475569; font-size: 14px;">${rec.sourceQuote}</div>
+        `;
+        summaryContainer.appendChild(div);
+      });
+
+      document.getElementById("quizScreen").classList.remove("active");
+      document.getElementById("materialScreen").classList.remove("active");
+      document.getElementById("resultScreen").classList.add("active");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function restartQuiz() {
+      initQuizWithMaterial(currentMaterialText);
+      switchMode("quiz");
+    }
+
+    /* ==========================================================================
+       5. 화면 탭 전환 및 사용자 자료 입력 처리
+       ========================================================================== */
+    function switchMode(mode) {
+      const tabQuiz = document.getElementById("tabQuiz");
+      const tabMaterial = document.getElementById("tabMaterial");
+      const quizScreen = document.getElementById("quizScreen");
+      const resultScreen = document.getElementById("resultScreen");
+      const materialScreen = document.getElementById("materialScreen");
+
+      if (mode === "quiz") {
+        tabQuiz.classList.add("active");
+        tabMaterial.classList.remove("active");
+        materialScreen.classList.remove("active");
+        resultScreen.classList.remove("active");
+        quizScreen.classList.add("active");
+      } else {
+        tabMaterial.classList.add("active");
+        tabQuiz.classList.remove("active");
+        quizScreen.classList.remove("active");
+        resultScreen.classList.remove("active");
+        materialScreen.classList.add("active");
+        document.getElementById("materialInput").value = currentMaterialText;
+        hideMaterialNotice();
+      }
+    }
+
+    function showMaterialNotice(msg, isError) {
+      const box = document.getElementById("materialNotice");
+      box.textContent = msg;
+      box.className = `inline-notice show ${isError ? "error" : "success"}`;
+    }
+
+    function hideMaterialNotice() {
+      const box = document.getElementById("materialNotice");
+      box.className = "inline-notice";
+    }
+
+    function generateFromCustomMaterial() {
+      const inputVal = document.getElementById("materialInput").value.trim();
+      if (!inputVal) {
+        showMaterialNotice("학습 자료 내용을 먼저 입력하거나 붙여넣어 주세요.", true);
+        return;
+      }
+
+      const errorMsg = initQuizWithMaterial(inputVal);
+      if (errorMsg) {
+        showMaterialNotice(errorMsg, true);
+        return;
+      }
+
+      currentMaterialText = inputVal;
+      isUsingDefaultMaterial = false;
+      switchMode("quiz");
+    }
+
+    function resetToDefaultMaterial() {
+      currentMaterialText = DEFAULT_STUDY_MATERIAL;
+      isUsingDefaultMaterial = true;
+      document.getElementById("materialInput").value = DEFAULT_STUDY_MATERIAL;
+      initQuizWithMaterial(DEFAULT_STUDY_MATERIAL);
+      showMaterialNotice("기본 자동차정비기능사 요약 자료로 복원되었습니다.", false);
+    }
+
+    // 앱 최초 실행 시 기본 자료로 10문제 세팅
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("materialInput").value = DEFAULT_STUDY_MATERIAL;
+      initQuizWithMaterial(DEFAULT_STUDY_MATERIAL);
+    });
+  </script>
+</body>
+</html>
