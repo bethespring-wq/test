@@ -570,6 +570,86 @@
       margin-bottom: 6px;
     }
 
+    /* 상단 1~10번 실시간 정오 현황판 (5열 2줄 그리드) */
+    .tracker-card {
+      background-color: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tracker-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .tracker-score-live {
+      color: var(--primary);
+      font-size: 15px;
+      font-weight: 900;
+      background-color: var(--primary-soft);
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid #bfdbfe;
+    }
+
+    .tracker-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .tracker-cell {
+      height: 48px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background-color: #ffffff;
+      color: var(--text-sub);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
+      transition: all 0.2s ease;
+    }
+
+    .tracker-cell-num {
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .tracker-cell-mark {
+      font-size: 14px;
+      font-weight: 900;
+      margin-top: 2px;
+    }
+
+    .tracker-cell.is-current {
+      border-color: var(--primary);
+      background-color: var(--primary-soft);
+      color: var(--primary-dark);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+    }
+
+    .tracker-cell.is-correct {
+      border-color: var(--correct-border);
+      background-color: var(--correct-bg);
+      color: var(--correct-text);
+    }
+
+    .tracker-cell.is-wrong {
+      border-color: var(--wrong-border);
+      background-color: var(--wrong-bg);
+      color: var(--wrong-text);
+    }
+
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
@@ -629,6 +709,15 @@
       <div class="student-status-bar">
         <span>응시자</span>
         <span class="student-name-badge" id="activeStudentDisplay">홍길동 님 응시 중</span>
+      </div>
+
+      <!-- 1~10번 실시간 정오 현황판 -->
+      <div class="tracker-card" aria-label="10문항 실시간 정오 현황판">
+        <div class="tracker-header">
+          <span>문항별 정오 현황 (1~10번)</span>
+          <span class="tracker-score-live" id="liveCorrectBadge">현재 정답: 0 / 10개</span>
+        </div>
+        <div class="tracker-grid" id="trackerGrid"></div>
       </div>
 
       <div class="progress-wrap">
@@ -859,6 +948,41 @@ ABS(잠김 방지 브레이크 시스템)는 급제동 시 바퀴가 잠기는 �
     /* ==========================================================================
        4. 퀴즈 렌더링 및 사용자 인터랙션 처리
        ========================================================================== */
+    function renderTrackerBoard() {
+      const total = quizQuestions.length || TOTAL_QUESTIONS;
+      document.getElementById("liveCorrectBadge").textContent = `현재 정답: ${scoreCount} / ${total}개`;
+
+      const trackerGrid = document.getElementById("trackerGrid");
+      trackerGrid.innerHTML = "";
+
+      for (let i = 0; i < total; i++) {
+        const cell = document.createElement("div");
+        cell.className = "tracker-cell";
+
+        const record = userRecords[i];
+        let markText = "-";
+
+        if (record) {
+          if (record.isCorrect) {
+            cell.classList.add("is-correct");
+            markText = "O";
+          } else {
+            cell.classList.add("is-wrong");
+            markText = "X";
+          }
+        } else if (i === currentIndex) {
+          cell.classList.add("is-current");
+          markText = "풀이중";
+        }
+
+        cell.innerHTML = `
+          <span class="tracker-cell-num">${i + 1}번</span>
+          <span class="tracker-cell-mark">${markText}</span>
+        `;
+        trackerGrid.appendChild(cell);
+      }
+    }
+
     function initQuizWithMaterial(text) {
       const result = buildQuestionsStrictlyFromText(text);
       if (result.error) {
@@ -879,6 +1003,9 @@ ABS(잠김 방지 브레이크 시스템)는 급제동 시 바퀴가 잠기는 �
       const qData = quizQuestions[currentIndex];
       const total = quizQuestions.length;
       isAnswered = false;
+
+      // 상단 1~10번 정오 현황판 및 현재 정답 수 갱신
+      renderTrackerBoard();
 
       // 진행률 업데이트
       document.getElementById("progressText").textContent = `${currentIndex + 1} / ${total} 문제`;
@@ -927,6 +1054,9 @@ ABS(잠김 방지 브레이크 시스템)는 급제동 시 바퀴가 잠기는 �
         answer: qData.answer,
         sourceQuote: qData.sourceQuote
       });
+
+      // 보기 선택 즉시 상단 1~10번 정오 현황판에 O/X 및 맞힌 개수 반영
+      renderTrackerBoard();
 
       // 모든 보기 버튼 비활성화 및 정답/오답 시각 강조
       const allBtns = document.querySelectorAll("#optionsContainer .option-btn");
