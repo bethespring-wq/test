@@ -508,6 +508,68 @@
       border: 1.5px solid #86efac;
     }
 
+    /* 시작 화면 (학생 이름 입력) 및 응시자 배지 스타일 */
+    .start-card {
+      background-color: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: var(--radius-md);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .name-input {
+      width: 100%;
+      min-height: 58px;
+      padding: 14px 16px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text-main);
+      background-color: #ffffff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .name-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.15);
+    }
+
+    .name-input.input-error {
+      border-color: var(--wrong-border);
+      background-color: #fef2f2;
+      box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.15);
+    }
+
+    .student-status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: var(--primary-soft);
+      border: 1.5px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
+    .student-name-badge {
+      font-weight: 900;
+      color: var(--primary);
+    }
+
+    .result-student-title {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
@@ -533,8 +595,42 @@
       </button>
     </nav>
 
+    <!-- [화면 0] 첫 페이지: 학생 이름 입력 시작 화면 -->
+    <section id="startScreen" class="screen active">
+      <div class="start-card">
+        <label for="studentNameInput" class="textarea-label" style="margin-bottom: 0; font-size: 18px;">
+          응시자 이름 (또는 학번·이름)
+        </label>
+        <input
+          type="text"
+          id="studentNameInput"
+          class="name-input"
+          placeholder="예: 2학년 1반 홍길동"
+          maxlength="20"
+          autocomplete="off"
+        />
+        <div id="nameNotice" class="inline-notice error"></div>
+        <p style="font-size: 14px; color: var(--text-sub); font-weight: 500;">
+          이름을 입력하면 퀴즈 진행 화면과 최종 점수 결과표에 이름이 함께 표시됩니다.
+        </p>
+      </div>
+
+      <button type="button" class="primary-btn" onclick="startQuizWithStudentName()">
+        퀴즈 시작하기 →
+      </button>
+      <button type="button" class="secondary-btn" onclick="switchMode('material')">
+        학습 자료 확인 및 수정하기
+      </button>
+    </section>
+
     <!-- [화면 1] 퀴즈 풀이 화면 -->
-    <section id="quizScreen" class="screen active">
+    <section id="quizScreen" class="screen">
+      <!-- 응시자 이름 상단 바 -->
+      <div class="student-status-bar">
+        <span>응시자</span>
+        <span class="student-name-badge" id="activeStudentDisplay">홍길동 님 응시 중</span>
+      </div>
+
       <div class="progress-wrap">
         <div class="progress-top">
           <span>현재 진행률</span>
@@ -568,6 +664,7 @@
     <section id="resultScreen" class="screen">
       <div class="result-hero">
         <div class="result-badge">학습 자료 기반 10문항 채점 완료</div>
+        <div class="result-student-title" id="finalStudentHeading">홍길동 학생의 최종 점수</div>
         <div class="result-score" id="finalScoreText">100점</div>
         <div class="result-detail" id="finalCountText">총 10문제 중 10문제 정답!</div>
         <p class="result-comment" id="finalCommentText">완벽합니다! 합격권 실력이에요.</p>
@@ -579,10 +676,10 @@
       </div>
 
       <button type="button" class="primary-btn" onclick="restartQuiz()">
-        같은 자료로 다시 풀기 (보기 순서 섞기)
+        같은 이름으로 다시 풀기
       </button>
-      <button type="button" class="secondary-btn" onclick="switchMode('material')">
-        다른 학습 자료 붙여넣어 문제 만들기
+      <button type="button" class="secondary-btn" onclick="goToStartScreen()">
+        처음으로 (이름 변경)
       </button>
     </section>
 
@@ -627,6 +724,7 @@ ABS(잠김 방지 브레이크 시스템)는 급제동 시 바퀴가 잠기는 �
        2. 전역 상태 관리
        ========================================================================== */
     const TOTAL_QUESTIONS = 10;
+    let studentName = "";
     let currentMaterialText = DEFAULT_STUDY_MATERIAL;
     let isUsingDefaultMaterial = true;
     let quizQuestions = [];
@@ -882,9 +980,11 @@ ABS(잠김 방지 브레이크 시스템)는 급제동 시 바퀴가 잠기는 �
     function showResultScreen() {
       const total = quizQuestions.length;
       const finalScore = Math.round((scoreCount / total) * 100);
+      const displayName = studentName || "학생";
 
+      document.getElementById("finalStudentHeading").textContent = `${displayName} 학생의 최종 점수`;
       document.getElementById("finalScoreText").textContent = `${finalScore}점`;
-      document.getElementById("finalCountText").textContent = `총 ${total}문제 중 ${scoreCount}문제 정답!`;
+      document.getElementById("finalCountText").textContent = `${displayName} 학생의 최종 점수: ${finalScore}점 (${scoreCount} / ${total} 문제 정답)`;
 
       let comment = "";
       if (finalScore === 100) {
@@ -912,6 +1012,7 @@ ABS(잠김 방지 브레이크 시스템)는 급제동 시 바퀴가 잠기는 �
         summaryContainer.appendChild(div);
       });
 
+      document.getElementById("startScreen").classList.remove("active");
       document.getElementById("quizScreen").classList.remove("active");
       document.getElementById("materialScreen").classList.remove("active");
       document.getElementById("resultScreen").classList.add("active");
@@ -920,7 +1021,45 @@ ABS(잠김 방지 브레이크 시스템)는 급제동 시 바퀴가 잠기는 �
 
     function restartQuiz() {
       initQuizWithMaterial(currentMaterialText);
-      switchMode("quiz");
+      showOnlyScreen("quizScreen");
+    }
+
+    function goToStartScreen() {
+      const nameInput = document.getElementById("studentNameInput");
+      nameInput.value = studentName;
+      nameInput.classList.remove("input-error");
+      document.getElementById("nameNotice").classList.remove("show");
+      showOnlyScreen("startScreen");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function startQuizWithStudentName() {
+      const nameInput = document.getElementById("studentNameInput");
+      const nameNotice = document.getElementById("nameNotice");
+      const trimmedName = nameInput.value.trim();
+
+      if (!trimmedName) {
+        nameInput.classList.add("input-error");
+        nameNotice.textContent = "이름을 입력해 주세요!";
+        nameNotice.classList.add("show");
+        nameInput.focus();
+        return;
+      }
+
+      nameInput.classList.remove("input-error");
+      nameNotice.classList.remove("show");
+      studentName = trimmedName;
+
+      document.getElementById("activeStudentDisplay").textContent = `${studentName} 님 응시 중`;
+      initQuizWithMaterial(currentMaterialText);
+      showOnlyScreen("quizScreen");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function showOnlyScreen(screenId) {
+      ["startScreen", "quizScreen", "resultScreen", "materialScreen"].forEach((id) => {
+        document.getElementById(id).classList.toggle("active", id === screenId);
+      });
     }
 
     /* ==========================================================================
@@ -929,22 +1068,19 @@ ABS(잠김 방지 브레이크 시스템)는 급제동 시 바퀴가 잠기는 �
     function switchMode(mode) {
       const tabQuiz = document.getElementById("tabQuiz");
       const tabMaterial = document.getElementById("tabMaterial");
-      const quizScreen = document.getElementById("quizScreen");
-      const resultScreen = document.getElementById("resultScreen");
-      const materialScreen = document.getElementById("materialScreen");
 
       if (mode === "quiz") {
         tabQuiz.classList.add("active");
         tabMaterial.classList.remove("active");
-        materialScreen.classList.remove("active");
-        resultScreen.classList.remove("active");
-        quizScreen.classList.add("active");
+        if (!studentName) {
+          showOnlyScreen("startScreen");
+        } else {
+          showOnlyScreen("quizScreen");
+        }
       } else {
         tabMaterial.classList.add("active");
         tabQuiz.classList.remove("active");
-        quizScreen.classList.remove("active");
-        resultScreen.classList.remove("active");
-        materialScreen.classList.add("active");
+        showOnlyScreen("materialScreen");
         document.getElementById("materialInput").value = currentMaterialText;
         hideMaterialNotice();
       }
@@ -987,10 +1123,23 @@ ABS(잠김 방지 브레이크 시스템)는 급제동 시 바퀴가 잠기는 �
       showMaterialNotice("기본 자동차정비기능사 요약 자료로 복원되었습니다.", false);
     }
 
-    // 앱 최초 실행 시 기본 자료로 10문제 세팅
+    // 앱 최초 실행 시 기본 자료 준비 및 시작 화면 표시
     window.addEventListener("DOMContentLoaded", () => {
       document.getElementById("materialInput").value = DEFAULT_STUDY_MATERIAL;
       initQuizWithMaterial(DEFAULT_STUDY_MATERIAL);
+
+      const nameInput = document.getElementById("studentNameInput");
+      nameInput.addEventListener("input", () => {
+        if (nameInput.value.trim()) {
+          nameInput.classList.remove("input-error");
+          document.getElementById("nameNotice").classList.remove("show");
+        }
+      });
+      nameInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          startQuizWithStudentName();
+        }
+      });
     });
   </script>
 </body>
